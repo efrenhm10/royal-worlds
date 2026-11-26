@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crowns & Councils</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="app">
+
+<!-- Boot -->
+<section id="boot" class="screen active">
+    <div class="boot">
+        <div class="kicker">1461 · A DYNASTY SIMULATION</div>
+        <h1>👑 CROWNS &amp; COUNCILS</h1>
+        <p class="lede">You are not the protagonist of the history books. You are one noble or royal line inside them — holding what your family already has, or spending a life trying to climb one rung higher. Marriages, wars, intrigue, the Church, a council you can trust or can't. Die, and you become your heir. The line either survives you or it doesn't.</p>
+        <div class="row center">
+            <button id="newBtn" class="btn-primary big">Choose your ruler</button>
+            <button id="continueBtn" class="big" disabled>Continue (no save yet)</button>
+        </div>
+        <div class="boot-grid">
+            <div><b>👤 Real rulers</b><span>Step into a real historical figure at a real moment in their life, or found your own new line instead.</span></div>
+            <div><b>🏰 Run the realm</b><span>Treasury, levies, vassals, and a council of lords who can be bought, flattered, or crushed.</span></div>
+            <div><b>👪 A real family</b><span>Marriages with real stakes, heirs you raise and educate, succession that can turn on a single death.</span></div>
+            <div><b>⛪ Rome, both ways</b><span>The Pope asks you for gold or soldiers — and you can ask Rome right back.</span></div>
+            <div><b>🗡️ Court &amp; crown</b><span>Nobility, clergy, and commons each have their own standing with you — let the balance slip and factions rise.</span></div>
+        </div>
+    </div>
+</section>
+
+<!-- Step 1: choose your ruler — a real historical figure, standing in for
+     "choose your country" in the games this UI is modeled on. -->
+<section id="rulerSelect" class="screen">
+    <div class="setup-head">
+        <div><div class="kicker">STEP 1 OF 2</div><h2>Choose your ruler</h2><p class="muted">A real person, a real moment in their actual life, 1461. At the turns that mattered, you'll choose: follow history, or take your own path.</p></div>
+        <button id="rulerBackBtn" class="back-btn">&larr; Back</button>
+    </div>
+    <div class="ruler-grid" id="rulerList"></div>
+    <p class="muted small" style="margin-top:14px;"><button id="foundOwnLineBtn" class="back-btn">...or found your own new line instead &rarr;</button></p>
+</section>
+
+<!-- Step 2: the dossier — the realm you're about to inherit, before you
+     commit to it. -->
+<section id="dossierScreen" class="screen"><div id="dossierBody"></div></section>
+
+<!-- Fallback path: found a brand-new line instead of playing a named
+     historical figure. -->
+<section id="realmSelect" class="screen">
+    <div class="setup-head">
+        <div><div class="kicker">FOUND A NEW LINE</div><h2 id="realmSelectEraName">Choose your realm</h2><p class="muted" id="realmSelectEraDesc"></p></div>
+        <button id="realmBackBtn" class="back-btn">&larr; Back</button>
+    </div>
+    <div class="ruler-grid" id="realmList"></div>
+</section>
+
+<section id="characterCreate" class="screen">
+    <div class="setup-head">
+        <div><div class="kicker">FOUND A NEW LINE</div><h2>Who are you?</h2><p class="muted" id="characterCreateIntro"></p></div>
+        <button id="characterBackBtn" class="back-btn">&larr; Back</button>
+    </div>
+    <div class="creator-grid" id="characterList"></div>
+</section>
+
+<!-- Play -->
+<section id="play" class="screen">
+    <header id="hud"></header>
+    <nav id="dock"></nav>
+    <main id="view"></main>
+    <footer class="foot"><button class="back-btn" id="mainMenuBtn">🏠 Main menu</button></footer>
+</section>
+
+<div id="scene"></div>
+<div id="toasts"></div>
+
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/data_legendary_names.js"></script>
+<script src="js/realms.js"></script>
+<script src="js/realms_legendary.js"></script>
+<script src="js/realm_shapes.js"></script>
+<script src="js/titles.js"></script>
+<script src="js/attributes.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/domain.js"></script>
+<script src="js/military.js"></script>
+<script src="js/vassals.js"></script>
+<script src="js/council.js"></script>
+<script src="js/laws.js"></script>
+<script src="js/population.js"></script>
+<script src="js/economy.js"></script>
+<script src="js/culture.js"></script>
+<script src="js/dynasty.js"></script>
+<script src="js/relationships.js"></script>
+<script src="js/education.js"></script>
+<script src="js/royal_court.js"></script>
+<script src="js/succession_laws.js"></script>
+<script src="js/church.js"></script>
+<script src="js/church_career.js"></script>
+<script src="js/intrigue.js"></script>
+<script src="js/factions.js"></script>
+<script src="js/wartime.js"></script>
+<script src="js/reform.js"></script>
+<script src="js/guilds.js"></script>
+<script src="js/personal.js"></script>
+<script src="js/canon.js"></script>
+<script src="js/canon_events.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/narrative.js"></script>
+<script src="js/stress.js"></script>
+<script src="js/events.js"></script>
+<script src="js/decisions.js"></script>
+<script src="js/royal_family.js"></script>
+<script src="js/plague.js"></script>
+<script src="js/legendary_lives.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/ui_world.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
