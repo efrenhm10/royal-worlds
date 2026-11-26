@@ -422,6 +422,7 @@ const DOCK_VIEWS = [
     { key: "chronicle", name: "Your World", icon: "🎭" },
     { key: "realms", name: "The Theater", icon: "🗺️" },
     { key: "domain", name: "Domain", icon: "🏰" },
+    { key: "laws", name: "Laws", icon: "📜" },
     { key: "military", name: "Military", icon: "⚔️" },
     { key: "family", name: "Family", icon: "👪" },
     { key: "court", name: "Court", icon: "🏛️" },
@@ -905,6 +906,60 @@ function renderPlayView() {
         return;
     }
 
+    if (_playViewTab === "laws") {
+        setupLaws(gameState);
+        const caLevel = gameState.crownAuthority[gameState.realmKey] || 0;
+        const caInfo = crownAuthorityInfo(caLevel);
+        const caCard = makeCard("Crown Authority", `<p><strong>${caInfo.name}</strong></p><p class="muted">${caInfo.desc}</p>`);
+        if (!gameState.gameOver) {
+            caCard.appendChild(makeChoiceButton("Raise Crown Authority", () => {
+                raiseCrownAuthority(gameState);
+                saveGame();
+                renderPlay();
+            }, !canRaiseCrownAuthority(gameState)));
+        }
+        view.appendChild(caCard);
+
+        const successionCard = makeCard("Succession", "");
+        const currentSuccessionLaw = SUCCESSION_LAWS[gameState.succession.lawKey];
+        successionCard.appendChild(el("p", null, `<strong>${currentSuccessionLaw.name}</strong>`));
+        successionCard.appendChild(el("p", "muted", currentSuccessionLaw.desc));
+        if (!gameState.gameOver && canChangeSuccessionLaw(gameState)) {
+            Object.values(SUCCESSION_LAWS).forEach(law => {
+                if (law.key === currentSuccessionLaw.key) return;
+                successionCard.appendChild(makeChoiceButton(`Proclaim ${law.name}`, () => {
+                    changeSuccessionLaw(gameState, law.key);
+                    saveGame();
+                    renderPlay();
+                }));
+            });
+        } else if (!gameState.gameOver) {
+            successionCard.appendChild(el("p", "muted", "Changing the law of succession requires Absolute Crown Authority."));
+        }
+        view.appendChild(successionCard);
+
+        LAW_CATEGORIES.forEach(cat => {
+            const current = currentLawOption(gameState, cat.key);
+            const card = makeCard(cat.name, `<p class="muted">${cat.desc}</p>`);
+            cat.options.forEach(option => {
+                const isCurrent = option.key === current.key;
+                const row = el("div", "stat", `
+                    <span>${isCurrent ? "👑 " : ""}<strong>${option.name}</strong>${option.minCrownAuthority > 0 ? ` <span class="muted small">(needs ${crownAuthorityInfo(option.minCrownAuthority).name} Crown Authority)</span>` : ""}<br><span class="muted small">${option.desc}</span></span>
+                `);
+                if (!isCurrent && !gameState.gameOver) {
+                    row.appendChild(makeChoiceButton("Proclaim", () => {
+                        enactLaw(gameState, cat.key, option.key);
+                        saveGame();
+                        renderPlay();
+                    }, !canEnactLaw(gameState, cat.key, option.key)));
+                }
+                card.appendChild(row);
+            });
+            view.appendChild(card);
+        });
+        return;
+    }
+
     if (_playViewTab === "military") {
         const nominalLevies = totalLevies(gameState);
         const effectiveLevies = totalEffectiveLevies(gameState);
@@ -1368,42 +1423,14 @@ function renderPlayView() {
         }
         view.appendChild(guildCard);
 
-        const lawCard = makeCard("Succession", "");
-        const currentLaw = SUCCESSION_LAWS[gameState.succession.lawKey];
-        lawCard.appendChild(el("p", null, `<strong>${currentLaw.name}</strong>`));
-        lawCard.appendChild(el("p", "muted", currentLaw.desc));
-        if (!gameState.gameOver && canChangeSuccessionLaw(gameState)) {
-            Object.values(SUCCESSION_LAWS).forEach(law => {
-                if (law.key === currentLaw.key) return;
-                const btn = makeChoiceButton(`Proclaim ${law.name}`, () => {
-                    changeSuccessionLaw(gameState, law.key);
-                    saveGame();
-                    renderPlay();
-                });
-                lawCard.appendChild(btn);
-            });
-        } else if (!gameState.gameOver) {
-            lawCard.appendChild(el("p", "muted", "Changing the law of succession requires Absolute Crown Authority."));
-        }
-        const caLevel = gameState.crownAuthority[gameState.realmKey] || 0;
-        const caInfo = crownAuthorityInfo(caLevel);
-        const caCard = makeCard("Crown Authority", `<p><strong>${caInfo.name}</strong></p><p class="muted">${caInfo.desc}</p>`);
-        if (!gameState.gameOver) {
-            caCard.appendChild(makeChoiceButton("Raise Crown Authority", () => {
-                raiseCrownAuthority(gameState);
-                saveGame();
-                renderPlay();
-            }, !canRaiseCrownAuthority(gameState)));
-        }
-        view.appendChild(caCard);
+        // Succession law and Crown Authority now live on the Laws tab,
+        // alongside the rest of what the crown can actually proclaim.
 
         if (gameState.faction) {
             const factionCard = makeCard("A faction stirs", `<p class="muted">Formed ${gameState.faction.formedYear}, demanding ${gameState.faction.type === "depose" ? "your abdication" : "independence"}.</p>`);
             view.appendChild(factionCard);
         }
 
-        view.appendChild(lawCard);
-        view.appendChild(card);
         return;
     }
 
