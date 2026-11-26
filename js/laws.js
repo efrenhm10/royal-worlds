@@ -98,6 +98,63 @@ const LAW_CATEGORIES = [
             },
         ],
     },
+    {
+        key: "labor", name: "Labor",
+        desc: "Whether the common people who work the land are bound to it.",
+        options: [
+            {
+                key: "free_tenancy", name: "Free Tenancy", minCrownAuthority: 0,
+                desc: "Peasants pay rent and can leave — a smaller, freer labor force that moves where wages are better.",
+                onEnact(gs) { if (typeof adjustGuildStanding === "function") adjustGuildStanding(gs, 6); },
+            },
+            {
+                key: "serfdom", name: "Bound Serfdom", minCrownAuthority: 1,
+                desc: "Peasants are bound to the land they work — cheap, guaranteed labor for the Great Feudal Lords, at the commons' own real expense.",
+                onEnact(gs) { getVassals(gs).forEach(v => adjustOpinion(v, 6)); if (typeof adjustGuildStanding === "function") adjustGuildStanding(gs, -8); },
+                yearlyEconomyMultiplier: 1.15,
+            },
+        ],
+    },
+    {
+        key: "coinage", name: "Coinage",
+        desc: "How honest the crown's own money actually is.",
+        options: [
+            {
+                key: "stable_coin", name: "Stable Coinage", minCrownAuthority: 0,
+                desc: "The crown's coin holds its true weight in silver — trusted everywhere, slower to profit from.",
+                onEnact(gs) { if (typeof adjustGuildStanding === "function") adjustGuildStanding(gs, 5); },
+            },
+            {
+                key: "debased_coin", name: "Debase the Currency", minCrownAuthority: 1,
+                desc: "Mint coin with less real silver than it claims — a one-time windfall, and a currency the market trusts less from here on.",
+                onEnact(gs) {
+                    const windfall = Math.round(100 + gs.player.tier * 60);
+                    gs.player.gold = (gs.player.gold || 0) + windfall;
+                    if (typeof adjustGuildStanding === "function") adjustGuildStanding(gs, -15);
+                    gs.player.prestige = Math.max(0, (gs.player.prestige || 0) - 5);
+                    logEvent(`The new coin is lighter than it claims — a one-time windfall of ${windfall} gold, and every merchant's scale will know it soon enough (guild standing and prestige both take a real hit).`);
+                },
+            },
+        ],
+    },
+    {
+        key: "poor_relief", name: "Poor Relief",
+        desc: "What the crown owes its own people when the harvest is thin.",
+        options: [
+            {
+                key: "no_relief", name: "No Standing Relief", minCrownAuthority: 0,
+                desc: "Charity is the Church's business, not the crown's — cheaper, and colder.",
+                onEnact() {},
+            },
+            {
+                key: "almshouses", name: "Royal Almshouses", minCrownAuthority: 0,
+                desc: "Grain stores and shelters kept against famine and hard winters — real goodwill, at a real standing cost every year.",
+                onEnact(gs) { gs.player.piety = (gs.player.piety || 0) + 5; if (typeof adjustGuildStanding === "function") adjustGuildStanding(gs, 8); },
+                yearlyGold: gs => -(10 + gs.player.tier * 6),
+                yearlyPrestige: 1,
+            },
+        ],
+    },
 ];
 
 const LAW_DEFAULTS = {
@@ -106,6 +163,9 @@ const LAW_DEFAULTS = {
     religion: "orthodox",
     trade: "guild_monopoly",
     levy: "feudal_levy",
+    labor: "free_tenancy",
+    coinage: "stable_coin",
+    poor_relief: "no_relief",
 };
 
 function setupLaws(gameState) {

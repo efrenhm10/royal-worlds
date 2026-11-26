@@ -65,6 +65,18 @@ if (typeof DECISION_EVENTS !== "undefined") {
 // single decision could simply end.
 function tickPlague(gameState) {
     if (!gameState.plague || !gameState.plague.active) return;
+    // The realm's actual people pay for this, not just an abstract levy
+    // thinning — severity (set when the plague first struck, per the
+    // option chosen) is a real death toll, applied once per year it burns.
+    if (typeof setupPopulation === "function") {
+        setupPopulation(gameState);
+        const before = gameState.population;
+        const lossRate = gameState.plague.severity * 0.01;
+        gameState.population = Math.max(10, Math.round(gameState.population * (1 - lossRate)));
+        if (gameState.population < before) {
+            logEvent(`The plague has cost ${getRealm(gameState.realmKey).name} roughly ${formatPopulation(before - gameState.population)} people this year.`);
+        }
+    }
     const yearsActive = gameState.year - gameState.plague.year;
     if (yearsActive >= 1 && Math.random() < 0.6) {
         gameState.plague.active = false;

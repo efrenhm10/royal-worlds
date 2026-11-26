@@ -421,7 +421,9 @@ function appendRelativeActions(container, gameState, personId) {
 const DOCK_VIEWS = [
     { key: "chronicle", name: "Your World", icon: "🎭" },
     { key: "realms", name: "The Theater", icon: "🗺️" },
-    { key: "domain", name: "Domain", icon: "🏰" },
+    { key: "domain", name: "Crown Lands", icon: "🏰" },
+    { key: "economy", name: "Economy", icon: "💹" },
+    { key: "culture", name: "Culture", icon: "🎭" },
     { key: "laws", name: "Laws", icon: "📜" },
     { key: "military", name: "Military", icon: "⚔️" },
     { key: "family", name: "Family", icon: "👪" },
@@ -795,6 +797,18 @@ function renderPlayView() {
         const holdings = getDomain(gameState);
         const vassals = getVassals(gameState);
 
+        // The whole country, named plainly, before any of the crown's own
+        // holdings below it — Crown Lands are the ruler's own, personally
+        // managed demesne, a real but small part of a realm this much
+        // bigger. The Economy tab is where the realm's wider productive
+        // base (everyone else's land and labor) actually gets developed.
+        setupPopulation(gameState);
+        const realm = getRealm(gameState.realmKey);
+        view.appendChild(makeCard(`${realm.name}, in whole`, `
+            <div class="stat"><span>Population</span><span><strong>${formatPopulation(gameState.population)}</strong> people</span></div>
+            <p class="muted">What follows below is the crown's own personal land — your Crown Lands — a small part of this whole country. The realm's wider economy is developed on its own tab.</p>
+        `));
+
         // Crown Revenue — feudal dues, tolls, and mint rights owed to the
         // rank itself, present whether a holding is developed or not; the
         // treasury's real backbone, shown alongside (not folded into)
@@ -813,9 +827,9 @@ function renderPlayView() {
             if (totals.gold) bits.push(`${totals.gold} gold/yr`);
             if (totals.levies) bits.push(`${totals.levies} levies`);
             if (totals.piety) bits.push(`${totals.piety} piety/yr`);
-            view.appendChild(makeCard("Your lands, this year", `<p class="muted">${bits.length ? bits.join(" · ") : "Nothing in hand is yielding yet."}</p>`));
+            view.appendChild(makeCard("Your Crown Lands, this year", `<p class="muted">${bits.length ? bits.join(" · ") : "Nothing in hand is yielding yet."}</p>`));
         } else {
-            view.appendChild(makeCard("Your demesne", '<p class="muted">No holdings of your own yet — that comes with a landed title.</p>'));
+            view.appendChild(makeCard("Your Crown Lands", '<p class="muted">No holdings of your own yet — that comes with a landed title.</p>'));
         }
 
         // How you choose to run what's in hand — a standing policy, not a
@@ -916,6 +930,78 @@ function renderPlayView() {
             }
             view.appendChild(fortifyCard);
         }
+        return;
+    }
+
+    if (_playViewTab === "economy") {
+        setupPopulation(gameState);
+        setupEconomy(gameState);
+        const total = totalEconomyYield(gameState);
+        view.appendChild(makeCard("The realm's economy", `
+            <p class="muted">Developed with real gold, paying out more every year as it grows and as the realm's own population (${formatPopulation(gameState.population)}) grows with it — distinct from your own Crown Lands, which only ever cover a fraction of this.</p>
+            <div class="stat"><span><strong>Total yearly output</strong></span><span><strong>${total} gold</strong></span></div>
+        `));
+        ECONOMY_SECTORS.forEach(sector => {
+            const level = sectorLevel(gameState, sector.key);
+            const yearly = sectorYield(gameState, sector.key);
+            const cost = sectorDevelopCost(gameState, sector.key);
+            const card = makeCard(`${sector.icon} ${sector.name} — level ${level}/${ECONOMY_MAX_LEVEL}`, `
+                <p class="muted">${sector.desc}</p>
+                ${rulerMeterBar("Development", (level / ECONOMY_MAX_LEVEL) * 100)}
+                <p class="muted small">Currently yielding ${yearly} gold/year.</p>
+            `);
+            if (!gameState.gameOver) {
+                card.appendChild(makeChoiceButton(level >= ECONOMY_MAX_LEVEL ? "Fully developed" : `Invest (${cost} gold)`, () => {
+                    developSector(gameState, sector.key);
+                    saveGame();
+                    renderPlay();
+                }, !canDevelopSector(gameState, sector.key)));
+            }
+            view.appendChild(card);
+        });
+        return;
+    }
+
+    if (_playViewTab === "culture") {
+        setupCulture(gameState);
+        const fashion = currentFashion(gameState);
+        const fashionCard = makeCard("The Court's Own Fashion", `<p class="muted">Currently: <strong>${fashion.name}</strong> — ${fashion.desc}</p>`);
+        COURT_FASHIONS.forEach(f => {
+            if (f.key === fashion.key) return;
+            if (!gameState.gameOver) {
+                fashionCard.appendChild(makeChoiceButton(`Adopt ${f.name}`, () => {
+                    setFashion(gameState, f.key);
+                    saveGame();
+                    renderPlay();
+                }));
+            }
+        });
+        view.appendChild(fashionCard);
+
+        const tournamentCard = makeCard("Host a Royal Tournament", `<p class="muted">A real, visible show of magnificence the whole court turns out for — ${TOURNAMENT_COST} gold, a real prestige and opinion boost, once every ${TOURNAMENT_COOLDOWN} years.</p>`);
+        if (!gameState.gameOver) {
+            tournamentCard.appendChild(makeChoiceButton(`Host a tournament (${TOURNAMENT_COST} gold)`, () => {
+                hostTournament(gameState);
+                saveGame();
+                renderPlay();
+            }, !canHostTournament(gameState)));
+        }
+        view.appendChild(tournamentCard);
+
+        const commissionsCard = makeCard("Royal Commissions", '<p class="muted">Built once, and remembered for a reign.</p>');
+        CULTURE_COMMISSIONS.forEach(c => {
+            const built = cultureBuilt(gameState, c.key);
+            const row = el("div", "stat", `<span>${c.icon} <strong>${c.name}</strong>${built ? " — built" : ""}<br><span class="muted small">${c.desc}</span></span>`);
+            if (!built && !gameState.gameOver) {
+                row.appendChild(makeChoiceButton(`Commission (${c.cost} gold)`, () => {
+                    commission(gameState, c.key);
+                    saveGame();
+                    renderPlay();
+                }, !canCommission(gameState, c.key)));
+            }
+            commissionsCard.appendChild(row);
+        });
+        view.appendChild(commissionsCard);
         return;
     }
 
