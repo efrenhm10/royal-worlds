@@ -6,7 +6,7 @@
 <title>Crowns & Councils</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Special+Elite&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -15,72 +15,66 @@
 
 <!-- Boot -->
 <section id="boot" class="screen active">
-    <div class="card">
-        <h1>👑 Crowns &amp; Councils</h1>
-        <p>You are not the protagonist of the history books. You are one noble or royal line inside them — holding what your family already has, or spending a life trying to climb one rung higher. Marriages, wars, intrigue, the Church, a council you can trust or can't. Die, and you become your heir. The line either survives you or it doesn't.</p>
-        <div class="grid">
-            <button id="newBtn">Begin a new line</button>
-            <button id="legendaryBtn">Live a legendary life</button>
-            <button id="continueBtn" disabled>Continue (no save yet)</button>
+    <div class="boot">
+        <div class="kicker">1461 · A DYNASTY SIMULATION</div>
+        <h1>👑 CROWNS &amp; COUNCILS</h1>
+        <p class="lede">You are not the protagonist of the history books. You are one noble or royal line inside them — holding what your family already has, or spending a life trying to climb one rung higher. Marriages, wars, intrigue, the Church, a council you can trust or can't. Die, and you become your heir. The line either survives you or it doesn't.</p>
+        <div class="row center">
+            <button id="newBtn" class="btn-primary big">Choose your ruler</button>
+            <button id="continueBtn" class="big" disabled>Continue (no save yet)</button>
+        </div>
+        <div class="boot-grid">
+            <div><b>👤 Real rulers</b><span>Step into a real historical figure at a real moment in their life, or found your own new line instead.</span></div>
+            <div><b>🏰 Run the realm</b><span>Treasury, levies, vassals, and a council of lords who can be bought, flattered, or crushed.</span></div>
+            <div><b>👪 A real family</b><span>Marriages with real stakes, heirs you raise and educate, succession that can turn on a single death.</span></div>
+            <div><b>⛪ Rome, both ways</b><span>The Pope asks you for gold or soldiers — and you can ask Rome right back.</span></div>
+            <div><b>🗡️ Court &amp; crown</b><span>Nobility, clergy, and commons each have their own standing with you — let the balance slip and factions rise.</span></div>
         </div>
     </div>
 </section>
 
-<!-- Legendary Lives: play a real historical figure through their own
-     documented life, with real history vs. your own path at each turn. -->
-<section id="legendarySelect" class="screen">
-    <div class="card">
-        <h2>Live a legendary life</h2>
-        <p class="muted">A real person, a real moment in their actual life. At the turns that mattered, you'll choose: follow history, or take your own path.</p>
-        <button id="legendaryBackBtn" class="back-btn">&larr; Back</button>
+<!-- Step 1: choose your ruler — a real historical figure, standing in for
+     "choose your country" in the games this UI is modeled on. -->
+<section id="rulerSelect" class="screen">
+    <div class="setup-head">
+        <div><div class="kicker">STEP 1 OF 2</div><h2>Choose your ruler</h2><p class="muted">A real person, a real moment in their actual life, 1461. At the turns that mattered, you'll choose: follow history, or take your own path.</p></div>
+        <button id="rulerBackBtn" class="back-btn">&larr; Back</button>
     </div>
-    <div class="grid" id="legendaryList"></div>
+    <div class="ruler-grid" id="rulerList"></div>
+    <p class="muted small" style="margin-top:14px;"><button id="foundOwnLineBtn" class="back-btn">...or found your own new line instead &rarr;</button></p>
 </section>
 
-<!-- Story Mode: a Legendary Life told as one continuous story, not a
-     sequence of decision cards — see story_mode.js. -->
-<section id="storyScreen" class="screen">
-    <div id="storyContent"></div>
-</section>
+<!-- Step 2: the dossier — the realm you're about to inherit, before you
+     commit to it. -->
+<section id="dossierScreen" class="screen"><div id="dossierBody"></div></section>
 
-<!-- Era / bookmark selection -->
-<section id="eraSelect" class="screen">
-    <div class="card">
-        <h2>Choose your era</h2>
-        <p class="muted">Every era has its own map, its own rulers, and its own pressures.</p>
-        <button id="eraBackBtn" class="back-btn">&larr; Back</button>
-    </div>
-    <div class="grid" id="eraList"></div>
-</section>
-
-<!-- Realm selection (within the chosen era) -->
+<!-- Fallback path: found a brand-new line instead of playing a named
+     historical figure. -->
 <section id="realmSelect" class="screen">
-    <div class="card">
-        <h2 id="realmSelectEraName">Choose your realm</h2>
-        <p class="muted" id="realmSelectEraDesc"></p>
+    <div class="setup-head">
+        <div><div class="kicker">FOUND A NEW LINE</div><h2 id="realmSelectEraName">Choose your realm</h2><p class="muted" id="realmSelectEraDesc"></p></div>
         <button id="realmBackBtn" class="back-btn">&larr; Back</button>
     </div>
-    <div class="grid" id="realmList"></div>
+    <div class="ruler-grid" id="realmList"></div>
 </section>
 
-<!-- Character creation -->
 <section id="characterCreate" class="screen">
-    <div class="card">
-        <h2>Who are you?</h2>
-        <p class="muted" id="characterCreateIntro"></p>
+    <div class="setup-head">
+        <div><div class="kicker">FOUND A NEW LINE</div><h2>Who are you?</h2><p class="muted" id="characterCreateIntro"></p></div>
         <button id="characterBackBtn" class="back-btn">&larr; Back</button>
     </div>
-    <div class="grid" id="characterList"></div>
+    <div class="creator-grid" id="characterList"></div>
 </section>
 
 <!-- Play -->
 <section id="play" class="screen">
-    <header id="hud" class="card"></header>
-    <nav id="dock" class="grid"></nav>
+    <header id="hud"></header>
+    <nav id="dock"></nav>
     <main id="view"></main>
+    <footer class="foot"><button class="back-btn" id="mainMenuBtn">🏠 Main menu</button></footer>
 </section>
 
-<div id="event"></div>
+<div id="scene"></div>
 <div id="toasts"></div>
 
 </div>
@@ -117,9 +111,6 @@
 <script src="js/royal_family.js"></script>
 <script src="js/plague.js"></script>
 <script src="js/legendary_lives.js"></script>
-<script src="js/story_mode.js"></script>
-<script src="js/story_elizabeth_woodville.js"></script>
-<script src="js/story_catherine_de_medici.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/ui_world.js"></script>

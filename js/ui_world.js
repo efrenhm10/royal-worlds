@@ -110,132 +110,121 @@ function legendaryPortraitPerson(figure) {
     };
 }
 
-function renderLegendarySelect() {
-    const list = document.getElementById("legendaryList");
+// A meter bar for a 0-100 realm attribute — the same visual language
+// World Leader/American Leader use for a country/city's starting
+// condition, instead of a bare number.
+function rulerMeterBar(label, value, inverse) {
+    const pct = Math.max(0, Math.min(100, value));
+    const good = inverse ? pct <= 20 : pct >= 60;
+    const bad = inverse ? pct >= 50 : pct < 35;
+    const color = good ? "var(--good)" : bad ? "var(--bad)" : "var(--warn)";
+    return `<div class="meter"><div class="meter-top"><span>${label}</span><b>${Math.round(pct)}</b></div><div class="meter-bar"><i style="width:${pct}%;background:${color};"></i></div></div>`;
+}
+
+// Step 1 of 2: choose your ruler — the whole card is the click target,
+// the same pattern World Leader/American Leader use for choosing a
+// country/city, except what you're actually picking here is a specific
+// historical person at a real moment in their life.
+function renderRulerSelect() {
+    const list = document.getElementById("rulerList");
     clearEl(list);
-    listLegendaryFigures().forEach(figure => {
-        const isStory = figure.mode === "story";
+    listLegendaryFigures().filter(figure => figure.mode !== "story").forEach(figure => {
+        const realm = getRealm(figure.realmKey);
         const beatCount = (figure.beats || []).length;
         const portrait = avatarSvg(legendaryPortraitPerson(figure), 48);
-        const body = isStory
-            ? `<div style="display:flex;align-items:center;gap:10px;">${portrait}<div><p class="muted" style="margin:0;">Born ${figure.birthYear}.</p></div></div><p class="muted">${figure.blurb}</p><p class="muted">Told as one continuous story, starting before she's even born — a real choice on almost every page, each one changing what happens next.</p>`
-            : `<div style="display:flex;align-items:center;gap:10px;">${portrait}<div><p class="muted" style="margin:0;">Born ${figure.birthYear} — beginning in 1461 at age ${figure.age}.</p></div></div><p class="muted">${figure.blurb}</p><p class="muted">${beatCount} real, documented turning point${beatCount === 1 ? "" : "s"} to face as your own.</p>`;
-        const card = makeCard(figure.name, body);
-        const btn = makeChoiceButton(isStory ? "Begin her story" : "Live this life", () => {
-            if (isStory) {
-                beginStory(figure.key);
-                renderStoryMode();
-                showScreen("storyScreen");
-            } else {
-                startLegendaryLife(figure.key);
-                renderPlay();
-                showScreen("play");
-            }
+        const card = el("button", "ruler-card", `
+            <div class="rc-head">${portrait}<div><b>${figure.name}</b><small>${realm.name} — born ${figure.birthYear}, age ${figure.age} in 1461</small></div></div>
+            <p class="rc-blurb">${figure.blurb}</p>
+            <div class="rc-meters">
+                ${rulerMeterBar("Wealth", realm.attributes.wealth)}
+                ${rulerMeterBar("Stability", realm.attributes.stability)}
+                ${rulerMeterBar("Military", realm.attributes.militaryStrength)}
+            </div>
+            <p class="muted small" style="margin-top:6px;">${beatCount} real, documented turning point${beatCount === 1 ? "" : "s"} to face as your own.</p>
+        `);
+        card.addEventListener("click", () => {
+            renderDossierScreen(figure.key);
+            showScreen("dossierScreen");
         });
-        card.appendChild(btn);
         list.appendChild(card);
     });
 }
 
-// Story Mode's own renderer — a book page, not a HUD: the current
-// node's prose, then either a single quiet "Continue" or the real
-// choices for this moment, each one big enough to read in full.
-function renderStoryMode() {
-    const content = document.getElementById("storyContent");
-    clearEl(content);
-    const node = currentStoryNode();
-    const storyState = getStoryState();
-    if (!node || !storyState) return;
+// Step 2 of 2: the dossier — the realm you're about to inherit, laid out
+// the way World Leader's country dossier is: the person on one side, the
+// real condition of the realm (meters, government, fault lines) on the
+// other, then a single commit button.
+function renderDossierScreen(figureKey) {
+    const figure = LEGENDARY_FIGURES[figureKey];
+    const realm = getRealm(figure.realmKey);
+    const d = realm.dossier || {};
+    const body = document.getElementById("dossierBody");
+    clearEl(body);
 
-    const figure = LEGENDARY_FIGURES[storyState.figureKey];
-    const page = el("div", "story-page");
+    const head = el("div", "setup-head", `<div><div class="kicker">STEP 2 OF 2</div><h2>${realm.name}, 1461</h2><p class="muted">${d.vibe || ""}</p></div>`);
+    const backBtn = el("button", "back-btn", "&larr; Back");
+    backBtn.addEventListener("click", () => showScreen("rulerSelect"));
+    head.appendChild(backBtn);
+    body.appendChild(head);
 
-    const header = el("div", "story-page-header");
-    const portrait = figure ? avatarSvg(legendaryPortraitPerson(figure), 88) : "";
-    header.innerHTML = `<div class="story-portrait">${portrait}</div><h2>${figure ? figure.name : ""}</h2>`;
-    page.appendChild(header);
+    const cols = el("div", "cols2", "");
 
-    // The three numbers the story actually tracks — her own gold, her
-    // own name, her family's standing — visible the whole way through,
-    // the same way a life-sim's stat bar never goes away.
-    const stats = el("div", "story-stats");
-    stats.innerHTML = [
-        { label: "Gold", value: storyState.gold },
-        { label: "Her Own Name", value: `${storyState.prestige}%` },
-        { label: "House Standing", value: `${storyState.houseStanding}%` },
-    ].map(s => `<div class="story-stat"><span>${s.label}</span><b>${s.value}</b></div>`).join("");
-    page.appendChild(stats);
-
-    const prose = el("div", "story-prose");
-    const text = typeof node.text === "function" ? node.text(storyState) : node.text;
-    text.split("\n\n").forEach(paragraph => {
-        prose.appendChild(el("p", null, paragraph));
+    const leftCard = makeCard(figure.name, `
+        <div style="display:flex;align-items:center;gap:12px;">${avatarSvg(legendaryPortraitPerson(figure), 64)}<div>
+            <p class="muted" style="margin:0;">Born ${figure.birthYear} — beginning 1461 at age ${figure.age}.</p>
+            ${figure.traits ? `<p class="muted" style="margin:2px 0 0;">${figure.traits.join(", ")}</p>` : ""}
+        </div></div>
+        <p>${figure.blurb}</p>
+        ${d.narrativeHook ? `<p style="padding:8px 10px;border:1px solid var(--line2);border-radius:6px;background:var(--bg2);font-size:13px;">${d.narrativeHook}</p>` : ""}
+    `);
+    const beginBtn = makeChoiceButton("Begin your reign", () => {
+        startLegendaryLife(figure.key);
+        renderPlay();
+        showScreen("play");
     });
-    page.appendChild(prose);
+    beginBtn.className = "btn-primary big";
+    leftCard.appendChild(beginBtn);
+    cols.appendChild(leftCard);
 
-    const isFork = node.choices.length > 1;
-    const choicesWrap = el("div", isFork ? "story-choices story-choices-fork" : "story-continue-row");
-    node.choices.forEach((choice, index) => {
-        const btn = makeChoiceButton(choice.label, () => {
-            chooseStoryOption(index);
-            if (getStoryState()) {
-                renderStoryMode();
-            } else {
-                renderPlay();
-                showScreen("play");
-            }
-        });
-        btn.className += isFork ? " story-choice-btn" : " story-continue-btn";
-        choicesWrap.appendChild(btn);
-    });
-    page.appendChild(choicesWrap);
+    const govLabel = { hereditary: "Hereditary", elective: "Elective", theocratic: "Theocratic (elected)" }[realm.government] || realm.government;
+    const listBlock = (label, items) => (items && items.length) ? `<h4>${label}</h4><ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>` : "";
+    const rightCard = makeCard("The realm you'll inherit", `
+        <div class="rc-meters">
+            ${rulerMeterBar("Wealth", realm.attributes.wealth)}
+            ${rulerMeterBar("Stability", realm.attributes.stability)}
+            ${rulerMeterBar("Military strength", realm.attributes.militaryStrength)}
+            ${rulerMeterBar("Vulnerability", realm.attributes.strategicVulnerability, true)}
+        </div>
+        <p class="muted"><strong>Government:</strong> ${govLabel} · <strong>Religion:</strong> ${realm.religion}</p>
+        ${listBlock("Major problems", d.majorProblems)}
+        ${listBlock("Major advantages", d.majorAdvantages)}
+        ${listBlock("Political fault lines", d.politicalConflicts)}
+    `);
+    cols.appendChild(rightCard);
 
-    const abandonRow = el("div", "story-abandon-row");
-    const abandonBtn = makeChoiceButton("Abandon this life", () => {
-        abandonStory();
-        goToMainMenu();
-    });
-    abandonRow.appendChild(abandonBtn);
-    page.appendChild(abandonRow);
-
-    content.appendChild(page);
+    body.appendChild(cols);
 }
 
-function renderEraSelect() {
-    const list = document.getElementById("eraList");
-    clearEl(list);
-    listEras().forEach(era => {
-        const card = makeCard(era.label, era.available ? "" : '<p class="muted">Not built yet — coming in a later update.</p>');
-        const btn = makeChoiceButton(era.available ? "Choose this era" : "Coming soon", () => {
-            _selectedEraKey = era.key;
-            renderRealmSelect(era.key);
-            showScreen("realmSelect");
-        }, !era.available);
-        card.appendChild(btn);
-        list.appendChild(card);
-    });
-}
-
-function renderRealmSelect(eraKey) {
-    const era = getEra(eraKey);
-    document.getElementById("realmSelectEraName").textContent = `Choose your realm — ${era.label}`;
-    document.getElementById("realmSelectEraDesc").textContent =
-        "Every realm here has a real ruler on its throne this year, and a real place in Europe's politics.";
-
+// Fallback path: found a brand-new line instead of playing a named
+// historical figure — still a real member of a real realm's royal
+// house, just not one of the documented figures above.
+function renderRealmSelect() {
     const list = document.getElementById("realmList");
     clearEl(list);
+    document.getElementById("realmSelectEraDesc").textContent =
+        "Every realm here has a real ruler on its throne this year, 1461, and a real place in Europe's politics.";
     listRealms().forEach(realm => {
         const rulerTitle = realm.titleM === realm.titleF ? realm.titleM : (realm.ruler.gender === "F" ? realm.titleF : realm.titleM);
         const rulerLine = `${realm.ruler.name}, ${rulerTitle} of ${realm.name} (age ${realm.ruler.age})`;
         const attitudeLine = realm.ruler.traits ? `<p class="muted">Known to be ${realm.ruler.traits.join(" and ")}.</p>` : "";
         const note = realm.note ? `<p class="muted">${realm.note}</p>` : "";
-        const card = makeCard(realm.name, avatarRow(realm.ruler, `<p class="muted">${rulerLine}</p>${attitudeLine}${note}`));
-        const btn = makeChoiceButton(realm.startable ? "Choose this realm" : "Not a starting dynasty", () => {
+        const card = el("button", "ruler-card", avatarRow(realm.ruler, `<b>${realm.name}</b>${realm.startable ? "" : "<br><small class=\"muted\">Not a starting dynasty</small>"}<p class="muted">${rulerLine}</p>${attitudeLine}${note}`));
+        card.disabled = !realm.startable;
+        card.addEventListener("click", () => {
             _selectedRealmKey = realm.key;
-            renderCharacterCreate(eraKey, realm.key);
+            renderCharacterCreate("1461", realm.key);
             showScreen("characterCreate");
-        }, !realm.startable);
-        card.appendChild(btn);
+        });
         list.appendChild(card);
     });
 }
@@ -451,6 +440,55 @@ function dockBadge(gameState, key) {
     return null;
 }
 
+// Every pending decision or succession beat opens as a modal "scene" —
+// the situation-room pattern this UI is modeled on — instead of an inline
+// card sitting in the page underneath the HUD.
+function renderSceneModal() {
+    const container = document.getElementById("scene");
+    if (!container) return;
+    const succession = gameState.pendingSuccessionScene;
+    const decision = gameState.pendingDecision;
+    clearEl(container);
+    if (!succession && !decision) {
+        container.classList.remove("open");
+        return;
+    }
+
+    const card = el("div", "scene-card");
+    if (succession) {
+        card.innerHTML = `<div class="kicker">THE LINE CONTINUES</div><span class="scene-icon">👑</span><h2>${succession.deceasedName} has died</h2>
+            <div class="scene-text">
+                <p>${succession.deceasedName} has passed away at age ${succession.deceasedAge}, after ${succession.highlight}.</p>
+                <p><strong>${succession.heirName}</strong> now succeeds as ${succession.title} of ${succession.realmName}.</p>
+                <p class="muted">You inherit a realm that is ${succession.assessment}.</p>
+            </div>`;
+        const choices = el("div", "scene-choices");
+        const btn = makeChoiceButton("Continue the family's story", () => {
+            gameState.pendingSuccessionScene = null;
+            saveGame();
+            renderPlay();
+        });
+        btn.className = "choice-btn";
+        choices.appendChild(btn);
+        card.appendChild(choices);
+    } else {
+        card.innerHTML = `<div class="kicker">A DECISION AWAITS</div><span class="scene-icon">⚡</span><h2>${decision.title}</h2><div class="scene-text"><p>${decision.text}</p></div>`;
+        const choices = el("div", "scene-choices");
+        decision.options.forEach((option, index) => {
+            const btn = makeChoiceButton(option.label, () => {
+                resolveDecision(gameState, index);
+                saveGame();
+                renderPlay();
+            });
+            btn.className = "choice-btn";
+            choices.appendChild(btn);
+        });
+        card.appendChild(choices);
+    }
+    container.appendChild(card);
+    container.classList.add("open");
+}
+
 function renderPlay() {
     const realm = getRealm(gameState.realmKey);
     const player = gameState.player;
@@ -458,77 +496,42 @@ function renderPlay() {
 
     const hud = document.getElementById("hud");
     clearEl(hud);
-    hud.appendChild(el("div", null, `<div style="display:flex;align-items:center;gap:14px;"><div class="player-portrait-frame">${avatarSvg(player, 76)}</div><div>
-        <h2 style="margin:0;">${title} ${player.name}</h2>
-        <p class="muted" style="margin:2px 0 0;">${realm.name} — ${gameState.year} — age ${player.age}${player.traits && player.traits.length ? ` · ${player.traits.join(", ")}` : ""}</p>
-        <p class="muted" style="margin:2px 0 0;"><em>${sceneDescription(gameState)}</em></p>
-    </div></div>`));
-    if (gameState.war) {
-        const warRealm = getRealm(gameState.war.targetRealmKey);
-        const yearsAtWar = gameState.year - gameState.war.startYear;
-        hud.appendChild(el("p", null, `⚔ <strong>At war with ${warRealm.name}</strong> — ${yearsAtWar} year${yearsAtWar === 1 ? "" : "s"} in, war score ${gameState.war.warScore}.`));
-    }
-    if (gameState.faction) {
-        hud.appendChild(el("p", null, `⚠ <strong>A faction of vassals is in open revolt</strong>, demanding ${gameState.faction.type === "depose" ? "your abdication" : "independence"}.`));
-    }
-    if (gameState.gameOver) {
-        hud.appendChild(el("p", null, `<strong>${gameState.gameOverReason}</strong>`));
-    }
 
-    // Procedural Drama Director — the succession scene is the one moment
-    // the whole game hinges on, so it blocks and reads as a real scene,
-    // not a log line: a bold obituary with a reign highlight, the heir's
-    // declaration, and an honest, live-computed read of what they're
-    // actually inheriting.
-    if (gameState.pendingSuccessionScene) {
-        const scene = gameState.pendingSuccessionScene;
-        const sceneCard = el("div", "card decision-card succession-scene");
-        sceneCard.appendChild(el("h3", null, `${scene.deceasedName} has died`));
-        sceneCard.appendChild(el("p", null, `${scene.deceasedName} has passed away at age ${scene.deceasedAge}, after ${scene.highlight}.`));
-        sceneCard.appendChild(el("p", null, `<strong>${scene.heirName}</strong> now succeeds as ${scene.title} of ${scene.realmName}.`));
-        sceneCard.appendChild(el("p", "muted", `You inherit a realm that is ${scene.assessment}.`));
-        sceneCard.appendChild(makeChoiceButton("Continue the family's story", () => {
-            gameState.pendingSuccessionScene = null;
-            saveGame();
-            renderPlay();
-        }));
-        hud.appendChild(sceneCard);
-    } else if (gameState.pendingDecision) {
-        const decisionCard = el("div", "card decision-card");
-        decisionCard.appendChild(el("h3", null, gameState.pendingDecision.title));
-        decisionCard.appendChild(el("p", null, gameState.pendingDecision.text));
-        gameState.pendingDecision.options.forEach((option, index) => {
-            const btn = makeChoiceButton(option.label, () => {
-                resolveDecision(gameState, index);
-                saveGame();
-                renderPlay();
-            });
-            decisionCard.appendChild(btn);
-        });
-        hud.appendChild(decisionCard);
-    }
+    const left = el("div", "hud-left");
+    left.innerHTML = `<div class="hud-portrait">${avatarSvg(player, 46)}</div><div><div class="hud-country">${realm.name}</div><div class="hud-leader">${title} ${player.name} — age ${player.age}</div></div>`;
+    hud.appendChild(left);
 
     const standing = courtStanding(gameState);
     const safety = safetyStatus(gameState);
-    const power = playerMilitaryPower(gameState);
     const stats = el("div", "hud-stats");
-    const tile = (label, value, meterPct, extraClass) => `<div class="hs ${extraClass || ""}"><span>${label}</span><b>${value}</b>${meterPct != null ? `<div class="meter"><span style="width:${Math.max(0, Math.min(100, meterPct))}%"></span></div>` : ""}</div>`;
+    const tile = (label, value, cls) => `<div class="hstat ${cls || ""}"><small>${label}</small><b>${value}</b></div>`;
     stats.innerHTML =
-        tile("Health", player.health, player.health) +
-        tile("Wealth", player.gold) +
+        tile("Year", gameState.year, "date") +
+        tile("Gold", player.gold) +
         tile("Prestige", player.prestige) +
         tile("Piety", player.piety) +
-        tile("Power", power.toLocaleString()) +
-        tile("Standing", standing != null ? `${standing}%` : "—", standing) +
-        tile("Stress", stressLabel(player.stress || 0), null, (player.stress || 0) >= STRESS_BREAKING_POINT - 15 ? "hs-danger" : "") +
-        tile("Safety", safety.label);
+        tile("Standing", standing != null ? `${standing}%` : "—") +
+        tile("Stress", stressLabel(player.stress || 0), (player.stress || 0) >= STRESS_BREAKING_POINT - 15 ? "bad" : "") +
+        tile("Safety", safety.label, safety.bad ? "bad" : "good");
     hud.appendChild(stats);
+
+    if (gameState.war) {
+        const warRealm = getRealm(gameState.war.targetRealmKey);
+        const yearsAtWar = gameState.year - gameState.war.startYear;
+        hud.appendChild(el("span", "badge bad", `⚔ At war with ${warRealm.name} — ${yearsAtWar}y, score ${gameState.war.warScore}`));
+    }
+    if (gameState.faction) {
+        hud.appendChild(el("span", "badge bad", `⚠ Vassals in open revolt`));
+    }
+    if (gameState.gameOver) {
+        hud.appendChild(el("span", "badge bad", gameState.gameOverReason));
+    }
 
     const dock = document.getElementById("dock");
     clearEl(dock);
     const hasPendingDecision = !!gameState.pendingDecision;
     const hasPendingScene = !!gameState.pendingSuccessionScene;
-    const advanceBtn = el("button", "dock-btn", hasPendingScene ? "⏭ <span>Read what comes next, above</span>" : hasPendingDecision ? "⏭ <span>Resolve the decision below first</span>" : "⏭ <span>Advance a year</span>");
+    const advanceBtn = el("button", "dock-btn btn-primary", hasPendingScene || hasPendingDecision ? "⏭ Resolve the scene first" : "⏭ Advance a year");
     advanceBtn.disabled = !player.alive || gameState.gameOver || hasPendingDecision || hasPendingScene;
     advanceBtn.addEventListener("click", () => {
         advanceYear();
@@ -546,10 +549,11 @@ function renderPlay() {
     // There was never a way out of a dead line, or simply back to the
     // menu to start over — this is always available, not just on game
     // over, so no one is ever stuck.
-    const menuBtn = el("button", `dock-btn back-btn${gameState.gameOver ? " btn-primary" : ""}`, gameState.gameOver ? "🏠 <span>Return to the main menu</span>" : "🏠 <span>Main Menu</span>");
+    const menuBtn = el("button", `dock-btn${gameState.gameOver ? " btn-primary" : ""}`, gameState.gameOver ? "🏠 Return to the main menu" : "🏠 Main Menu");
     menuBtn.addEventListener("click", () => { goToMainMenu(); });
     dock.appendChild(menuBtn);
 
+    renderSceneModal();
     renderPlayView();
 }
 
@@ -1179,12 +1183,13 @@ function renderPlayView() {
         const riskLabel = risk >= 40 ? "Open rebellion brewing" : risk >= 20 ? "Real unrest" : risk >= 8 ? "Simmering" : "Calm";
         const heirless = !getChildren(gameState, player.id).some(c => c.alive) && !getSiblings(gameState, player.id).some(s => s.alive);
         const balanceCard = makeCard("The Balance of the Realm", `
-            <div class="hud-stats">
-                <div class="hs"><span>Nobility</span><b>${nobilityOpinion != null ? `${nobilityOpinion}%` : "—"}</b></div>
-                <div class="hs"><span>Clergy</span><b>${Math.round(clergyStanding)}%</b></div>
-                <div class="hs"><span>Commons</span><b>${commonsStanding != null ? `${Math.round(commonsStanding)}%` : "—"}</b></div>
-                <div class="hs ${risk >= 20 ? "hs-danger" : ""}"><span>Faction risk</span><b>${riskLabel}</b></div>
+            <div class="rc-meters">
+                ${rulerMeterBar("Nobility", nobilityOpinion != null ? nobilityOpinion : 0)}
+                ${rulerMeterBar("Clergy", clergyStanding)}
+                ${commonsStanding != null ? rulerMeterBar("Commons", commonsStanding) : ""}
+                ${rulerMeterBar("Faction risk", risk, true)}
             </div>
+            <p class="muted small" style="margin-top:2px;">Faction risk reads: ${riskLabel}.</p>
             <p class="muted">${[
                 gameState.faction ? "An open faction is already organized against you." : null,
                 isExcommunicationRisk(gameState, gameState.realmKey) ? "Excommunication risk — the Church could legally free your vassals of their oaths." : null,

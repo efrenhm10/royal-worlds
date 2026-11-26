@@ -1,26 +1,20 @@
 // main.js — boot sequence: wires up the boot screen's buttons and hands
-// off to ui_world.js for era/realm selection once "Begin a new line" is
-// clicked.
+// off to ui_world.js for the ruler-select / dossier / play flow.
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    function showScreen(id) {
-        document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-        document.getElementById(id).classList.add("active");
-    }
-
     document.getElementById("newBtn").addEventListener("click", () => {
-        showScreen("eraSelect");
-        if (typeof renderEraSelect === "function") renderEraSelect();
+        showScreen("rulerSelect");
+        if (typeof renderRulerSelect === "function") renderRulerSelect();
     });
 
-    document.getElementById("legendaryBtn").addEventListener("click", () => {
-        showScreen("legendarySelect");
-        if (typeof renderLegendarySelect === "function") renderLegendarySelect();
-    });
-
-    document.getElementById("legendaryBackBtn").addEventListener("click", () => {
+    document.getElementById("rulerBackBtn").addEventListener("click", () => {
         showScreen("boot");
+    });
+
+    document.getElementById("foundOwnLineBtn").addEventListener("click", () => {
+        showScreen("realmSelect");
+        if (typeof renderRealmSelect === "function") renderRealmSelect();
     });
 
     const continueBtn = document.getElementById("continueBtn");
@@ -38,14 +32,15 @@ document.addEventListener("DOMContentLoaded", () => {
     // content is still in the DOM from when it was last rendered forward —
     // showScreen() only toggles which .screen is visible — so no
     // re-render is needed going backward.
-    document.getElementById("eraBackBtn").addEventListener("click", () => {
-        showScreen("boot");
-    });
     document.getElementById("realmBackBtn").addEventListener("click", () => {
-        showScreen("eraSelect");
+        showScreen("boot");
     });
     document.getElementById("characterBackBtn").addEventListener("click", () => {
         showScreen("realmSelect");
+    });
+
+    document.getElementById("mainMenuBtn").addEventListener("click", () => {
+        goToMainMenu();
     });
 
 });
