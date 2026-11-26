@@ -661,6 +661,18 @@ text.theater-node {
     margin-top: 10px;
 }
 
+.royal-marriage-types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0;
+}
+
+.royal-marriage-types button {
+    font-size: 13px;
+    padding: 7px 10px;
+}
+
 .story-abandon-row button {
     background: transparent;
     border: none;

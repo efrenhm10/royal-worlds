@@ -151,6 +151,7 @@ function advanceYear() {
     callHookIfPresent("tickEducation", gameState);
     callHookIfPresent("tickRoyalCourt", gameState);
     callHookIfPresent("tickChurch", gameState);
+    callHookIfPresent("tickPlague", gameState);
     callHookIfPresent("tickChurchCareer", gameState);
     callHookIfPresent("tickIntrigue", gameState);
     callHookIfPresent("tickFactions", gameState);

@@ -1106,12 +1106,23 @@ function renderPlayView() {
             }
 
             if (target.id === player.id) {
-                const marriageableChildren = children.filter(c => c.alive && isAvailableToMarry(gameState, c.id));
+                const marriageableChildren = marriageableChildrenOf(gameState, player.id);
                 if (marriageableChildren.length) {
-                    const childCard = makeCard("Arrange a child's marriage", "");
+                    const childCard = makeCard("Arrange a child's marriage", "<p class=\"muted\">Each option is a real, different kind of match — not just flavor on the same outcome.</p>");
                     marriageableChildren.forEach(c => {
-                        const row = el("div", "stat", avatarRow(c, `<strong>${c.name}</strong>, age ${c.age}`));
-                        row.appendChild(makeChoiceButton("Arrange a marriage", () => {
+                        const row = el("div", null, avatarRow(c, `<strong>${c.name}</strong>, age ${c.age}`));
+                        const typesRow = el("div", "royal-marriage-types");
+                        CHILD_MARRIAGE_TYPES.forEach(type => {
+                            const btn = makeChoiceButton(type.label, () => {
+                                proposeChildMarriage(gameState, c.id, type.key);
+                                saveGame();
+                                renderPlay();
+                            });
+                            btn.title = type.desc;
+                            typesRow.appendChild(btn);
+                        });
+                        row.appendChild(typesRow);
+                        row.appendChild(makeChoiceButton("...or choose a specific match yourself", () => {
                             resetMarriageFlow();
                             _marriageTargetId = c.id;
                             renderPlay();
@@ -1120,12 +1131,70 @@ function renderPlayView() {
                     });
                     view.appendChild(childCard);
                 }
+
+                const tourableChildren = children.filter(c => c.alive && c.age >= 14);
+                const vassalList = getVassals(gameState);
+                if (tourableChildren.length && vassalList.length) {
+                    const tourCard = makeCard("Send a royal child on tour", "<p class=\"muted\">A royal face in person does more for a resentful lord's loyalty than any letter from court (-15 gold).</p>");
+                    tourableChildren.forEach(c => {
+                        const canTour = canSendOnRoyalTour(gameState, c.id);
+                        const row = el("div", null, avatarRow(c, `<strong>${c.name}</strong>, age ${c.age}${canTour ? "" : " — already touring recently"}`));
+                        const selectRow = el("div", null, "");
+                        selectRow.style.display = "flex";
+                        selectRow.style.gap = "8px";
+                        selectRow.style.alignItems = "center";
+                        selectRow.style.margin = "6px 0 12px";
+                        const select = document.createElement("select");
+                        vassalList.forEach(v => {
+                            const opt = document.createElement("option");
+                            opt.value = v.id;
+                            opt.textContent = `${v.name}${v.grudge ? ` (grudge ${Math.round(v.grudge)})` : ""}`;
+                            select.appendChild(opt);
+                        });
+                        selectRow.appendChild(select);
+                        selectRow.appendChild(makeChoiceButton("Send on tour", () => {
+                            sendOnRoyalTour(gameState, c.id, Number(select.value));
+                            saveGame();
+                            renderPlay();
+                        }, !canTour || player.gold < 15));
+                        row.appendChild(selectRow);
+                        tourCard.appendChild(row);
+                    });
+                    view.appendChild(tourCard);
+                }
             }
         }
         return;
     }
 
     if (_playViewTab === "court") {
+        // Every pillar the crown actually rests on, in one place — the
+        // same real numbers the rest of the game already tracks
+        // (vassal opinion, Church standing, guild standing, faction
+        // risk), not a new invented score layered on top.
+        const nobilityOpinion = courtStanding(gameState);
+        const clergyStanding = getStanding(gameState, gameState.realmKey);
+        const commonsStanding = typeof getGuildStanding === "function" ? getGuildStanding(gameState) : null;
+        const risk = factionRisk(gameState);
+        const riskLabel = risk >= 40 ? "Open rebellion brewing" : risk >= 20 ? "Real unrest" : risk >= 8 ? "Simmering" : "Calm";
+        const heirless = !getChildren(gameState, player.id).some(c => c.alive) && !getSiblings(gameState, player.id).some(s => s.alive);
+        const balanceCard = makeCard("The Balance of the Realm", `
+            <div class="hud-stats">
+                <div class="hs"><span>Nobility</span><b>${nobilityOpinion != null ? `${nobilityOpinion}%` : "—"}</b></div>
+                <div class="hs"><span>Clergy</span><b>${Math.round(clergyStanding)}%</b></div>
+                <div class="hs"><span>Commons</span><b>${commonsStanding != null ? `${Math.round(commonsStanding)}%` : "—"}</b></div>
+                <div class="hs ${risk >= 20 ? "hs-danger" : ""}"><span>Faction risk</span><b>${riskLabel}</b></div>
+            </div>
+            <p class="muted">${[
+                gameState.faction ? "An open faction is already organized against you." : null,
+                isExcommunicationRisk(gameState, gameState.realmKey) ? "Excommunication risk — the Church could legally free your vassals of their oaths." : null,
+                gameState.hostileScheme ? "A scheme against you personally is already in motion." : null,
+                gameState.plague && gameState.plague.active ? "Plague is actively burning through the realm." : null,
+                heirless && player.age >= 42 ? "No heir in sight, and the court has noticed." : null,
+            ].filter(Boolean).join(" ") || "Nothing immediately threatens the crown — for now."}</p>
+        `);
+        view.appendChild(balanceCard);
+
         // Not the sovereign yourself? There's a real choice every year:
         // stay home and run your own lands, or go to the realm's actual
         // royal court and build closeness with the crown — shown first,
@@ -1272,6 +1341,15 @@ function renderPlayView() {
                 saveGame();
                 renderPlay();
             }));
+            pressureCard.appendChild(makeChoiceButton(
+                canRequestPapalSubsidy(gameState) ? "Ask Rome for a subsidy" : "Already asked recently",
+                () => {
+                    requestPapalSubsidy(gameState);
+                    saveGame();
+                    renderPlay();
+                },
+                !canRequestPapalSubsidy(gameState),
+            ));
         }
         view.appendChild(pressureCard);
 
