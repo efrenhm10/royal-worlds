@@ -688,10 +688,62 @@ const LEGENDARY_FIGURES = {
         blurb: "A widow of twenty-four with two young sons and a disputed inheritance — and, soon, a secret that will scandalize every court in Christendom.",
         birthYear: 1437, gender: "F", portraitTier: 1,
     },
-    catherine_de_medici: {
-        key: "catherine_de_medici", name: "Catherine de' Medici", mode: "story",
+    catherine_de_medici_story: {
+        key: "catherine_de_medici_story", name: "Catherine de' Medici (as a girl)", mode: "story",
         blurb: "Orphaned within a month of her birth, married off at fourteen into the oldest royal house in Europe, and — decades later, widowed and regent — the real power behind three sons' thrones.",
         birthYear: 1519, gender: "F", portraitTier: 4,
+    },
+
+    // ---- Rulers outside the 1461 world, each in their own real era ----
+    henry_viii: {
+        key: "henry_viii", name: "Henry VIII", realmKey: "england_1509", eraKey: "england_1509",
+        gender: "M", age: 17, startType: "ruler", birthYear: 1491, traits: ["Gallant", "Ambitious"],
+        blurb: "A young, athletic king inheriting a secure throne and a full treasury two decades in the making — the first undisputed, peaceful transfer of the English crown in living memory.",
+    },
+    elizabeth_i: {
+        key: "elizabeth_i", name: "Elizabeth I", realmKey: "england_1558", eraKey: "england_1558",
+        gender: "F", age: 25, startType: "ruler", birthYear: 1533, traits: ["Shrewd", "Cautious"],
+        blurb: "A Protestant queen once declared illegitimate by her own father's statute, inheriting a bankrupt, religiously exhausted England after two short, contested reigns.",
+    },
+    mary_queen_of_scots: {
+        key: "mary_queen_of_scots", name: "Mary, Queen of Scots", realmKey: "scotland_1561", eraKey: "scotland_1561",
+        gender: "F", age: 18, startType: "ruler", birthYear: 1542, traits: ["Gallant", "Trusting"],
+        blurb: "A widowed queen, raised at the French court since early childhood, returning to a Scotland that legislated itself Protestant while she was away.",
+    },
+    catherine_de_medici_regent: {
+        key: "catherine_de_medici_regent", name: "Catherine de' Medici", realmKey: "france_1560", eraKey: "france_1560",
+        gender: "F", age: 41, startType: "ruler", birthYear: 1519, traits: ["Shrewd", "Patient"],
+        blurb: "Twice widowed in effect within the year — first her husband, then her eldest son — now ruling in all but name for a second son still a child, as France splits along a Catholic-Huguenot fault line.",
+    },
+    maria_theresa: {
+        key: "maria_theresa", name: "Maria Theresa", realmKey: "austria_1740", eraKey: "austria_1740",
+        gender: "F", age: 23, startType: "ruler", birthYear: 1717, traits: ["Just", "Pious"],
+        blurb: "Heiress to the whole Habsburg patrimony, inheriting it all at once the month her father's twenty years of diplomacy guaranteeing her succession is put to the test by an ambitious new neighbor.",
+    },
+    catherine_the_great: {
+        key: "catherine_the_great", name: "Catherine the Great", realmKey: "russia_1762", eraKey: "russia_1762",
+        gender: "F", age: 33, startType: "ruler", birthYear: 1729, traits: ["Shrewd", "Ambitious"],
+        blurb: "A German-born princess who married into the Russian throne and just deposed her own husband with the Imperial Guard's backing — Empress now, by force rather than by right of blood.",
+    },
+    kalakaua: {
+        key: "kalakaua", name: "King Kalākaua", realmKey: "hawaii_1874", eraKey: "hawaii_1874",
+        gender: "M", age: 37, startType: "ruler", birthYear: 1836, traits: ["Gallant", "Shrewd"],
+        blurb: "A native Hawaiian noble just elected king after a disputed vote turned into riots in Honolulu's streets — the throne is his, while American sugar planters and foreign warships watch to see if it holds.",
+    },
+    nzinga: {
+        key: "nzinga", name: "Queen Nzinga", realmKey: "ndongo_1624", eraKey: "ndongo_1624",
+        gender: "F", age: 42, startType: "ruler", birthYear: 1583, traits: ["Shrewd", "Wrathful"],
+        blurb: "A king's daughter and proven diplomat and war leader, seizing Ndongo's throne after her brother's death, with Portuguese Angola's slave-trading frontier pressing harder every year.",
+    },
+    wu_zetian: {
+        key: "wu_zetian", name: "Wu Zetian", realmKey: "china_690", eraKey: "china_690",
+        gender: "F", age: 66, startType: "ruler", birthYear: 624, traits: ["Shrewd", "Wrathful"], portraitTier: 6,
+        blurb: "A former concubine who rose through two emperors' courts and has just proclaimed herself Emperor in her own right — the first and only woman to openly hold the Mandate of Heaven.",
+    },
+    go_daigo: {
+        key: "go_daigo", name: "Emperor Go-Daigo", realmKey: "japan_1318", eraKey: "japan_1318",
+        gender: "M", age: 30, startType: "ruler", birthYear: 1288, traits: ["Ambitious", "Zealous"], portraitTier: 6,
+        blurb: "Enthroned under an alternating-succession pact he has no intention of honoring past his own reign, in a Japan where real power has belonged to the Kamakura Shogunate for a century.",
     },
 };
 
@@ -725,7 +777,7 @@ function startLegendaryLife(figureKey) {
     const figure = LEGENDARY_FIGURES[figureKey];
     if (!figure) throw new Error(`Unknown legendary figure: ${figureKey}`);
     const character = buildLegendaryCharacter(figureKey);
-    startNewGame("1461", figure.realmKey, character);
+    startNewGame(figure.eraKey || "1461", figure.realmKey, character);
     gameState.legendaryFigureKey = figureKey;
     gameState.legendaryFigureCharacterId = character.id;
     gameState.legendaryBeatsResolved = [];

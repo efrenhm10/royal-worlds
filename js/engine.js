@@ -14,7 +14,21 @@ const ERA_BOOKMARKS = [
     { key: "1461", year: 1461, label: "1461 — Roses, Reconquest, and the Fall of Constantinople's Shadow", available: true },
     { key: "1517", year: 1517, label: "1517 — The Church Splits", available: false },
     { key: "1648", year: 1648, label: "1648 — After the Peace of Westphalia", available: false },
-    { key: "1740", year: 1740, label: "1740s — Enlightened Absolutism", available: false },
+
+    // Each of these is a single Legendary Life's own real starting
+    // moment, not a general-purpose bookmark anyone can found a new line
+    // in — legendary_lives.js's startLegendaryLife is the only thing that
+    // ever starts a game in one.
+    { key: "england_1509", year: 1509, label: "1509 — A New King of England", available: true },
+    { key: "england_1558", year: 1558, label: "1558 — A Protestant Queen of England", available: true },
+    { key: "scotland_1561", year: 1561, label: "1561 — The Widowed Queen Returns to Scotland", available: true },
+    { key: "france_1560", year: 1560, label: "1560 — France's Boy King and His Mother", available: true },
+    { key: "austria_1740", year: 1740, label: "1740 — The Pragmatic Sanction Tested", available: true },
+    { key: "russia_1762", year: 1762, label: "1762 — A Palace Coup in St. Petersburg", available: true },
+    { key: "hawaii_1874", year: 1874, label: "1874 — A Contested Election in Honolulu", available: true },
+    { key: "ndongo_1624", year: 1624, label: "1624 — A Kingdom Without a King", available: true },
+    { key: "china_690", year: 690, label: "690 — A New Dynasty Proclaimed", available: true },
+    { key: "japan_1318", year: 1318, label: "1318 — An Emperor Who Means to Rule", available: true },
 ];
 
 function listEras() {

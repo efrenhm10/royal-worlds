@@ -133,14 +133,14 @@ function renderRulerSelect() {
         const beatCount = (figure.beats || []).length;
         const portrait = avatarSvg(legendaryPortraitPerson(figure), 48);
         const card = el("button", "ruler-card", `
-            <div class="rc-head">${portrait}<div><b>${figure.name}</b><small>${realm.name} — born ${figure.birthYear}, age ${figure.age} in 1461</small></div></div>
+            <div class="rc-head">${portrait}<div><b>${figure.name}</b><small>${realm.name} — born ${figure.birthYear}, age ${figure.age} in ${getEra(figure.eraKey || "1461").year}</small></div></div>
             <p class="rc-blurb">${figure.blurb}</p>
             <div class="rc-meters">
                 ${rulerMeterBar("Wealth", realm.attributes.wealth)}
                 ${rulerMeterBar("Stability", realm.attributes.stability)}
                 ${rulerMeterBar("Military", realm.attributes.militaryStrength)}
             </div>
-            <p class="muted small" style="margin-top:6px;">${beatCount} real, documented turning point${beatCount === 1 ? "" : "s"} to face as your own.</p>
+            <p class="muted small" style="margin-top:6px;">${beatCount > 0 ? `${beatCount} real, documented turning point${beatCount === 1 ? "" : "s"} to face as your own.` : "No scripted turning points yet — play it out through council, war, marriage, and the rest."}</p>
         `);
         card.addEventListener("click", () => {
             renderDossierScreen(figure.key);
@@ -161,7 +161,7 @@ function renderDossierScreen(figureKey) {
     const body = document.getElementById("dossierBody");
     clearEl(body);
 
-    const head = el("div", "setup-head", `<div><div class="kicker">STEP 2 OF 2</div><h2>${realm.name}, 1461</h2><p class="muted">${d.vibe || ""}</p></div>`);
+    const head = el("div", "setup-head", `<div><div class="kicker">STEP 2 OF 2</div><h2>${realm.name}, ${getEra(figure.eraKey || "1461").year}</h2><p class="muted">${d.vibe || ""}</p></div>`);
     const backBtn = el("button", "back-btn", "&larr; Back");
     backBtn.addEventListener("click", () => showScreen("rulerSelect"));
     head.appendChild(backBtn);
@@ -171,7 +171,7 @@ function renderDossierScreen(figureKey) {
 
     const leftCard = makeCard(figure.name, `
         <div style="display:flex;align-items:center;gap:12px;">${avatarSvg(legendaryPortraitPerson(figure), 64)}<div>
-            <p class="muted" style="margin:0;">Born ${figure.birthYear} — beginning 1461 at age ${figure.age}.</p>
+            <p class="muted" style="margin:0;">Born ${figure.birthYear} — beginning ${getEra(figure.eraKey || "1461").year} at age ${figure.age}.</p>
             ${figure.traits ? `<p class="muted" style="margin:2px 0 0;">${figure.traits.join(", ")}</p>` : ""}
         </div></div>
         <p>${figure.blurb}</p>
@@ -774,7 +774,11 @@ function renderPlayView() {
         if (!_selectedTheaterRealm || !getRealm(_selectedTheaterRealm)) _selectedTheaterRealm = gameState.realmKey;
 
         const layout = el("div", "theater-layout", "");
-        const mapCard = makeCard("The map of Europe, 1461", renderTheaterMapSvg(gameState));
+        // The hand-drawn map only exists for 1461's own Europe — any other
+        // era still gets the real realm roster and dossiers below, just
+        // without a literal map under them.
+        const hasMap = listRealms().some(r => REALM_SHAPE_PATHS[r.key]);
+        const mapCard = makeCard(`The wider world, ${gameState.year}`, hasMap ? renderTheaterMapSvg(gameState) : '<p class="muted">No drawn map for this era yet — the realms themselves, below, are real.</p>');
         mapCard.querySelectorAll(".theater-node").forEach(node => {
             node.addEventListener("click", () => {
                 _selectedTheaterRealm = node.getAttribute("data-realm");

@@ -501,8 +501,19 @@ const REALMS = {
     },
 };
 
+// Every realm from the 1461 bookmark (the only one this file originally
+// held) carries no eraKey at all, and stays visible in every game — zero
+// risk to the existing world. A realm written for one of the Legendary
+// Lives' own later/earlier starting points (Henry VIII's England, 1509;
+// Catherine the Great's Russia, 1762; and so on) carries a real eraKey,
+// and is only listed while that specific era is the one actually being
+// played — so a 1461 game never sees a realm three centuries away, and a
+// 1762 game never sees 1461's France sitting next to it. Pre-game (no
+// gameState yet — the boot screen's "found your own line" realm picker)
+// defaults to 1461, the one general-purpose starting point.
 function listRealms() {
-    return Object.values(REALMS);
+    const activeEra = (typeof gameState !== "undefined" && gameState) ? gameState.eraKey : "1461";
+    return Object.values(REALMS).filter(r => (r.eraKey || "1461") === activeEra);
 }
 
 function listStartableRealms() {
