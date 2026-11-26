@@ -25,9 +25,9 @@ const LAW_CATEGORIES = [
             },
             {
                 key: "heavy", name: "Heavy Taxation", minCrownAuthority: 1,
-                desc: "More gold for the crown, real resentment at every rank (+15 gold/year).",
+                desc: "More gold for the crown, real resentment at every rank (scales with your own rank, per year).",
                 onEnact(gs) { getVassals(gs).forEach(v => adjustOpinion(v, -5)); if (typeof adjustGuildStanding === "function") adjustGuildStanding(gs, -5); },
-                yearlyGold: 15,
+                yearlyGold: gs => 20 + gs.player.tier * 25,
             },
         ],
     },
@@ -75,9 +75,9 @@ const LAW_CATEGORIES = [
             },
             {
                 key: "free_trade", name: "Free Trade", minCrownAuthority: 1,
-                desc: "Open markets — more coin moves, but the guilds lose their grip (+10 gold/year).",
+                desc: "Open markets — more coin moves, but the guilds lose their grip (scales with your own rank, per year).",
                 onEnact(gs) { if (typeof adjustGuildStanding === "function") adjustGuildStanding(gs, -6); },
-                yearlyGold: 10,
+                yearlyGold: gs => 15 + gs.player.tier * 15,
             },
         ],
     },
@@ -155,7 +155,7 @@ function tickLaws(gameState) {
     LAW_CATEGORIES.forEach(cat => {
         const option = currentLawOption(gameState, cat.key);
         if (!option) return;
-        if (option.yearlyGold) player.gold = (player.gold || 0) + option.yearlyGold;
+        if (option.yearlyGold) player.gold = (player.gold || 0) + (typeof option.yearlyGold === "function" ? option.yearlyGold(gameState) : option.yearlyGold);
         if (option.yearlyPrestige) player.prestige = (player.prestige || 0) + option.yearlyPrestige;
         if (option.yearlyPersonalLevies) player.personalLevies = (player.personalLevies || 0) + option.yearlyPersonalLevies;
     });

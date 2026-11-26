@@ -795,6 +795,15 @@ function renderPlayView() {
         const holdings = getDomain(gameState);
         const vassals = getVassals(gameState);
 
+        // Crown Revenue — feudal dues, tolls, and mint rights owed to the
+        // rank itself, present whether a holding is developed or not; the
+        // treasury's real backbone, shown alongside (not folded into)
+        // what the personally-managed lands below add on top of it.
+        const revenue = crownRevenue(gameState);
+        if (revenue > 0) {
+            view.appendChild(makeCard("Crown Revenue", `<p class="muted">${revenue} gold/year — feudal dues, tolls, and mint rights owed to the crown itself, regardless of how your own lands are run.</p>`));
+        }
+
         // "How much my lands are bringing in" — the same real numbers
         // tickDomain applies every year, added up front rather than
         // left to be inferred from watching the gold counter move.

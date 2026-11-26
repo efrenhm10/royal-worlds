@@ -27,7 +27,7 @@ function adjustGuildStanding(gameState, amount) {
 // money that would have come from trade simply isn't there.
 function guildTaxIncome(gameState) {
     setupGuilds(gameState);
-    const base = 10 + gameState.player.tier * 15;
+    const base = 20 + gameState.player.tier * 30;
     return Math.round(base * (gameState.guilds.standing / 100));
 }
 
@@ -61,7 +61,7 @@ function denyCharterPetition(gameState) {
 // standing for gold in hand right now.
 function taxGuilds(gameState) {
     setupGuilds(gameState);
-    const take = Math.round(50 + gameState.player.tier * 20);
+    const take = Math.round(100 + gameState.player.tier * 40);
     gameState.player.gold = (gameState.player.gold || 0) + take;
     adjustGuildStanding(gameState, -randInt(8, 14));
     logEvent(`${gameState.player.name} has levied a special tax on the guilds — ${take} gold now, at the cost of their goodwill.`);

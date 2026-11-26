@@ -118,7 +118,7 @@ function tickCouncil(gameState) {
         if (!holder || holder.alive === false) { gameState.council[office.key] = null; return; }
 
         if (office.key === "chancellor") player.prestige = (player.prestige || 0) + 2;
-        if (office.key === "treasurer") player.gold = (player.gold || 0) + 5 + vassalCompetence(holder) * 3;
+        if (office.key === "treasurer") player.gold = (player.gold || 0) + 10 + player.tier * 15 + vassalCompetence(holder) * 5;
         if (office.key === "marshal") {
             getVassals(gameState).forEach(v => {
                 adjustOpinion(v, 1);

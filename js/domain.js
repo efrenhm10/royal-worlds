@@ -19,6 +19,18 @@ const DOMAIN_SIZE_BY_TIER = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 };
 // demesne (a baron isn't annexing a county's worth of territory).
 const DOMAIN_MAX_BY_TIER = { 0: 0, 1: 3, 2: 5, 3: 8, 4: 12, 5: 18, 6: 24 };
 
+// A ruler's income was never just what their own personally-managed
+// holdings happen to produce — feudal dues and aids, market tolls, mint
+// rights, and the hundred small customary payments a crown is owed scale
+// with rank itself, present whether a holding is developed or not. Real
+// enough that a King keeps a working treasury year to year, not a
+// starting pile that only ever drains.
+const CROWN_REVENUE_BY_TIER = { 0: 0, 1: 15, 2: 40, 3: 90, 4: 180, 5: 350, 6: 550 };
+
+function crownRevenue(gameState) {
+    return CROWN_REVENUE_BY_TIER[gameState.player.tier] || 0;
+}
+
 let _nextHoldingId = 1;
 function nextHoldingId() {
     return _nextHoldingId++;
@@ -144,7 +156,7 @@ function holdingYield(gameState, holding, levelOverride) {
             : { levies: Math.round(level * 40 * awayPenalty * policyMult) };
     }
     if (holding.type === "town") {
-        const income = Math.round(level * 4 * (vassal ? 1 : awayPenalty * policyMult));
+        const income = Math.round(level * 10 * (vassal ? 1 : awayPenalty * policyMult));
         return vassal ? { gold: Math.round(income * 0.3), note: "your cut of a vassal's tax" } : { gold: income };
     }
     if (holding.type === "temple") {
@@ -260,4 +272,5 @@ function tickDomain(gameState) {
     });
 
     player.personalLevies = personalLevies;
+    player.gold = (player.gold || 0) + crownRevenue(gameState);
 }

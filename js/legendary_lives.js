@@ -52,6 +52,49 @@ function marryHistoricalSpouse(gameState, spouseData) {
     return spouse;
 }
 
+// Seeds a Legendary figure's real historical spouse, married in before the
+// game ever starts — the same pattern margaret_of_anjou's own setupFamily
+// already used, generalized so every ruler added after her doesn't have
+// to hand-roll it. The spouse's own gender is simply the opposite of the
+// player's (every marriage seeded this way is a real, documented
+// heterosexual one), and setting player.spouseId both ways is what makes
+// getSpouse() find them from either side.
+function seedSpouse(gameState, { age, name, traits, realmKey, alive }) {
+    const player = gameState.player;
+    const resolvedRealmKey = realmKey || player.realmKey;
+    const gender = player.gender === "F" ? "M" : "F";
+    const spouse = createCharacter({ realmKey: resolvedRealmKey, tier: realmTopTier(resolvedRealmKey), gender, age, name });
+    if (traits) spouse.traits = traits.slice();
+    if (alive === false) spouse.alive = false;
+    spouse.bloodline = false;
+    spouse.royalHouseKey = resolvedRealmKey;
+    spouse.spouseId = player.id;
+    registerPerson(gameState, spouse);
+    player.spouseId = spouse.id;
+    return spouse;
+}
+
+// Seeds a real historical child already alive at game start. motherId/
+// fatherId default to the player's own id on whichever side matches the
+// player's gender, so a figure only has to name the OTHER parent (a
+// spouse just seeded, or a now-deceased one registered separately) —
+// getChildren() derives everything else by scanning for these ids, so
+// nothing further needs registering.
+function seedChild(gameState, { gender, age, name, traits, motherId, fatherId, tier }) {
+    const player = gameState.player;
+    const realmKey = player.realmKey;
+    const resolvedMotherId = motherId !== undefined ? motherId : (player.gender === "F" ? player.id : null);
+    const resolvedFatherId = fatherId !== undefined ? fatherId : (player.gender === "M" ? player.id : null);
+    const child = createCharacter({ realmKey, tier: tier != null ? tier : Math.max(0, realmTopTier(realmKey) - 1), gender, age, name });
+    if (traits) child.traits = traits.slice();
+    child.bloodline = true;
+    child.royalHouseKey = realmKey;
+    child.motherId = resolvedMotherId;
+    child.fatherId = resolvedFatherId;
+    registerPerson(gameState, child);
+    return child;
+}
+
 const LEGENDARY_FIGURES = {
     louis_xi: {
         key: "louis_xi", name: "Louis XI", realmKey: "france", gender: "M", age: 38,
@@ -699,51 +742,124 @@ const LEGENDARY_FIGURES = {
         key: "henry_viii", name: "Henry VIII", realmKey: "england_1509", eraKey: "england_1509",
         gender: "M", age: 17, startType: "ruler", birthYear: 1491, traits: ["Gallant", "Ambitious"],
         blurb: "A young, athletic king inheriting a secure throne and a full treasury two decades in the making — the first undisputed, peaceful transfer of the English crown in living memory.",
+        setupFamily(gameState) {
+            // Married Catherine of Aragon, his late brother Arthur's widow,
+            // within weeks of his accession — no children yet; her first
+            // pregnancy is still months away.
+            seedSpouse(gameState, { age: 23, name: "Catherine of Aragon", traits: ["Pious", "Patient"] });
+        },
     },
     elizabeth_i: {
         key: "elizabeth_i", name: "Elizabeth I", realmKey: "england_1558", eraKey: "england_1558",
         gender: "F", age: 25, startType: "ruler", birthYear: 1533, traits: ["Shrewd", "Cautious"],
         blurb: "A Protestant queen once declared illegitimate by her own father's statute, inheriting a bankrupt, religiously exhausted England after two short, contested reigns.",
+        // Never married, no children, by her own real and famous choice —
+        // nothing to seed here.
     },
     mary_queen_of_scots: {
         key: "mary_queen_of_scots", name: "Mary, Queen of Scots", realmKey: "scotland_1561", eraKey: "scotland_1561",
         gender: "F", age: 18, startType: "ruler", birthYear: 1542, traits: ["Gallant", "Trusting"],
         blurb: "A widowed queen, raised at the French court since early childhood, returning to a Scotland that legislated itself Protestant while she was away.",
+        // Genuinely widowed and childless at this exact moment — her first
+        // husband, Francis II of France, died weeks before this start date,
+        // and they had no children. Darnley and Bothwell are both still
+        // ahead of her, not behind.
     },
     catherine_de_medici_regent: {
         key: "catherine_de_medici_regent", name: "Catherine de' Medici", realmKey: "france_1560", eraKey: "france_1560",
         gender: "F", age: 41, startType: "ruler", birthYear: 1519, traits: ["Shrewd", "Patient"],
         blurb: "Twice widowed in effect within the year — first her husband, then her eldest son — now ruling in all but name for a second son still a child, as France splits along a Catholic-Huguenot fault line.",
+        setupFamily(gameState) {
+            const player = gameState.player;
+            const henryII = createCharacter({ realmKey: player.realmKey, tier: realmTopTier(player.realmKey), gender: "M", age: 41, name: "Henry II" });
+            henryII.alive = false;
+            henryII.bloodline = false;
+            registerPerson(gameState, henryII);
+            // Her eldest, Francis II, has already died this same year — not
+            // seeded as living. These four are the children who actually
+            // shaped the rest of her regency.
+            seedChild(gameState, { fatherId: henryII.id, gender: "M", age: 10, name: "Charles IX", tier: realmTopTier(player.realmKey), traits: ["Craven", "Trusting"] });
+            seedChild(gameState, { fatherId: henryII.id, gender: "M", age: 9, name: "Henri, Duke of Anjou", traits: ["Gallant", "Deceitful"] });
+            seedChild(gameState, { fatherId: henryII.id, gender: "F", age: 7, name: "Margaret of Valois", traits: ["Gallant", "Shrewd"] });
+            seedChild(gameState, { fatherId: henryII.id, gender: "M", age: 5, name: "Francis, Duke of Alençon", traits: ["Deceitful", "Craven"] });
+            logEvent(`${player.name}'s own house: widowed by Henry II, and mother still to four living children, Charles IX — France's own new king — foremost among them.`);
+        },
     },
     maria_theresa: {
         key: "maria_theresa", name: "Maria Theresa", realmKey: "austria_1740", eraKey: "austria_1740",
         gender: "F", age: 23, startType: "ruler", birthYear: 1717, traits: ["Just", "Pious"],
         blurb: "Heiress to the whole Habsburg patrimony, inheriting it all at once the month her father's twenty years of diplomacy guaranteeing her succession is put to the test by an ambitious new neighbor.",
+        setupFamily(gameState) {
+            const spouse = seedSpouse(gameState, { age: 31, name: "Francis Stephen of Lorraine", traits: ["Generous", "Patient"] });
+            // No son yet — Joseph, her eventual heir, isn't born until the
+            // spring after this start date. These two daughters are real.
+            seedChild(gameState, { motherId: gameState.player.id, fatherId: spouse.id, gender: "F", age: 3, name: "Maria Elisabeth" });
+            seedChild(gameState, { motherId: gameState.player.id, fatherId: spouse.id, gender: "F", age: 2, name: "Maria Anna" });
+        },
     },
     catherine_the_great: {
         key: "catherine_the_great", name: "Catherine the Great", realmKey: "russia_1762", eraKey: "russia_1762",
         gender: "F", age: 33, startType: "ruler", birthYear: 1729, traits: ["Shrewd", "Ambitious"],
         blurb: "A German-born princess who married into the Russian throne and just deposed her own husband with the Imperial Guard's backing — Empress now, by force rather than by right of blood.",
+        setupFamily(gameState) {
+            const player = gameState.player;
+            const peter = createCharacter({ realmKey: player.realmKey, tier: realmTopTier(player.realmKey), gender: "M", age: 34, name: "Peter III" });
+            peter.alive = false; // deposed, and will not survive the week
+            peter.bloodline = false;
+            registerPerson(gameState, peter);
+            seedChild(gameState, { fatherId: peter.id, gender: "M", age: 8, name: "Paul" });
+            logEvent(`${player.name}'s own house: a deposed husband, Peter III, and their son Paul, eight years old and now her own heir.`);
+        },
     },
     kalakaua: {
         key: "kalakaua", name: "King Kalākaua", realmKey: "hawaii_1874", eraKey: "hawaii_1874",
         gender: "M", age: 37, startType: "ruler", birthYear: 1836, traits: ["Gallant", "Shrewd"],
         blurb: "A native Hawaiian noble just elected king after a disputed vote turned into riots in Honolulu's streets — the throne is his, while American sugar planters and foreign warships watch to see if it holds.",
+        setupFamily(gameState) {
+            // Married to Kapiʻolani for over a decade already — no children
+            // together, a real and pressing succession question of his own
+            // reign, not something to paper over with an invented heir.
+            seedSpouse(gameState, { age: 34, name: "Kapiʻolani", traits: ["Generous", "Patient"] });
+        },
     },
     nzinga: {
         key: "nzinga", name: "Queen Nzinga", realmKey: "ndongo_1624", eraKey: "ndongo_1624",
         gender: "F", age: 42, startType: "ruler", birthYear: 1583, traits: ["Shrewd", "Wrathful"],
         blurb: "A king's daughter and proven diplomat and war leader, seizing Ndongo's throne after her brother's death, with Portuguese Angola's slave-trading frontier pressing harder every year.",
+        // Never married, and by her own deliberate choice bore no children
+        // of her own — a real, documented part of how she held power.
     },
     wu_zetian: {
         key: "wu_zetian", name: "Wu Zetian", realmKey: "china_690", eraKey: "china_690",
         gender: "F", age: 66, startType: "ruler", birthYear: 624, traits: ["Shrewd", "Wrathful"], portraitTier: 6,
         blurb: "A former concubine who rose through two emperors' courts and has just proclaimed herself Emperor in her own right — the first and only woman to openly hold the Mandate of Heaven.",
+        setupFamily(gameState) {
+            const player = gameState.player;
+            const gaozong = createCharacter({ realmKey: player.realmKey, tier: realmTopTier(player.realmKey), gender: "M", age: 56, name: "Emperor Gaozong" });
+            gaozong.alive = false; // died in 683
+            gaozong.bloodline = false;
+            registerPerson(gameState, gaozong);
+            // Two of her sons by Gaozong are still alive, and matter
+            // enormously to the rest of her reign — one exiled after she
+            // deposed him, the other a figurehead she's about to demote
+            // outright. Her daughter is a real power at court in her own
+            // right.
+            seedChild(gameState, { fatherId: gaozong.id, gender: "M", age: 34, name: "Li Zhe", traits: ["Craven", "Trusting"] });
+            seedChild(gameState, { fatherId: gaozong.id, gender: "M", age: 28, name: "Li Dan", traits: ["Cautious", "Patient"] });
+            seedChild(gameState, { fatherId: gaozong.id, gender: "F", age: 25, name: "Taiping", traits: ["Shrewd", "Ambitious"] });
+            logEvent(`${player.name}'s own house: widowed by Emperor Gaozong, and mother still to two sons and a daughter, each with a real claim on what happens after her.`);
+        },
     },
     go_daigo: {
         key: "go_daigo", name: "Emperor Go-Daigo", realmKey: "japan_1318", eraKey: "japan_1318",
         gender: "M", age: 30, startType: "ruler", birthYear: 1288, traits: ["Ambitious", "Zealous"], portraitTier: 6,
         blurb: "Enthroned under an alternating-succession pact he has no intention of honoring past his own reign, in a Japan where real power has belonged to the Kamakura Shogunate for a century.",
+        setupFamily(gameState) {
+            const spouse = seedSpouse(gameState, { age: 28, name: "Fujiwara no Renshi", traits: ["Patient", "Shrewd"] });
+            // Prince Morinaga — the son who will matter most to everything
+            // that follows, real and already ten years old.
+            seedChild(gameState, { motherId: spouse.id, fatherId: gameState.player.id, gender: "M", age: 10, name: "Morinaga" });
+        },
     },
 };
 
