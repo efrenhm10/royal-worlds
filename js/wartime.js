@@ -12,7 +12,12 @@ function setupWartime(gameState) {
 
 function playerMilitaryPower(gameState) {
     const player = gameState.player;
-    const standing = typeof standingPower === "function" ? standingPower(gameState) : 0;
+    // During an active war, only the standing troops actually sent to the
+    // front count toward it — forces held home to garrison exist, and
+    // cost upkeep, but aren't part of a war they weren't committed to.
+    const standing = gameState.war && typeof frontStandingPower === "function"
+        ? frontStandingPower(gameState)
+        : (typeof standingPower === "function" ? standingPower(gameState) : 0);
     const levies = typeof totalEffectiveLevies === "function" ? totalEffectiveLevies(gameState) : totalLevies(gameState);
     return levies + (player.personalLevies || 0) + standing + player.tier * 80 + player.skills.martial * 5;
 }

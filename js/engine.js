@@ -62,6 +62,7 @@ function startNewGame(eraKey, realmKey, character) {
     callHookIfPresent("setupFactions", gameState);
     callHookIfPresent("setupReform", gameState);
     callHookIfPresent("setupGuilds", gameState);
+    callHookIfPresent("setupCouncil", gameState);
     callHookIfPresent("setupCanon", gameState);
     callHookIfPresent("setupMilitary", gameState);
     callHookIfPresent("setupEducation", gameState);
@@ -158,6 +159,7 @@ function advanceYear() {
     callHookIfPresent("tickWartime", gameState);
     callHookIfPresent("tickReform", gameState);
     callHookIfPresent("tickGuilds", gameState);
+    callHookIfPresent("tickCouncil", gameState);
     callHookIfPresent("tickCanon", gameState);
     callHookIfPresent("tickEvents", gameState);
     callHookIfPresent("tickStress", gameState);

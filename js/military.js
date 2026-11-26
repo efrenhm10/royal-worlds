@@ -33,6 +33,40 @@ function standingTroopTotal(gameState) {
 
 function setupMilitary(gameState) {
     gameState.military = gameState.military || { menAtArms: 0, knights: 0, archers: 0, mercenaries: [] };
+    gameState.military.deployment = gameState.military.deployment || { menAtArms: "home", knights: "home", archers: "home" };
+}
+
+// Where a standing troop type actually is, not just how many of them
+// exist — garrisoned at home, or committed to the one active war. A
+// household guard kept home costs the same upkeep either way, but
+// doesn't inflate a war strength it isn't actually part of.
+function troopDeployment(gameState, key) {
+    setupMilitary(gameState);
+    return gameState.military.deployment[key] || "home";
+}
+
+function setTroopDeployment(gameState, key, location) {
+    setupMilitary(gameState);
+    if (!TROOP_TYPES.some(t => t.key === key)) return false;
+    if (location !== "home" && location !== "front") return false;
+    if (gameState.military.deployment[key] === location) return false;
+    gameState.military.deployment[key] = location;
+    const typeName = TROOP_TYPES.find(t => t.key === key).name.toLowerCase();
+    logEvent(location === "front"
+        ? `${gameState.player.name} orders the ${typeName} to march for the front.`
+        : `${gameState.player.name} recalls the ${typeName} home to garrison.`);
+    return true;
+}
+
+// The share of standing power actually committed to the one active
+// war — mercenaries are hired for exactly this and count in full;
+// standing troops only count once they're actually sent, not merely
+// because they exist.
+function frontStandingPower(gameState) {
+    setupMilitary(gameState);
+    const base = TROOP_TYPES.reduce((sum, t) => sum + (troopDeployment(gameState, t.key) === "front" ? (gameState.military[t.key] || 0) * t.quality * 3 : 0), 0);
+    const merc = gameState.military.mercenaries.reduce((sum, m) => sum + m.count * m.quality * 10, 0);
+    return Math.round(base + merc);
 }
 
 function getTroopCount(gameState, key) {

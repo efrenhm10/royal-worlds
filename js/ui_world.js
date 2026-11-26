@@ -918,6 +918,30 @@ function renderPlayView() {
         `);
         view.appendChild(summary);
 
+        // War footing — where the standing army actually is, not just how
+        // big it is. Only meaningful once there's a war to send it to;
+        // otherwise everyone simply garrisons at home.
+        if (gameState.war) {
+            const warRealm = getRealm(gameState.war.targetRealmKey);
+            const footingCard = makeCard("War footing", `<p class="muted">Only troops sent to the front count toward your war strength against ${warRealm.name} — what stays home garrisons, and costs the same upkeep either way.</p>`);
+            TROOP_TYPES.forEach(type => {
+                const count = getTroopCount(gameState, type.key);
+                if (!count) return;
+                const loc = troopDeployment(gameState, type.key);
+                const row = el("div", "stat", `<span>${type.name} (${count.toLocaleString()})</span><span class="muted">${loc === "front" ? `At the front against ${warRealm.name}` : "Garrisoned at home"}</span>`);
+                row.appendChild(makeChoiceButton(loc === "front" ? "Recall home" : "Send to the front", () => {
+                    setTroopDeployment(gameState, type.key, loc === "front" ? "home" : "front");
+                    saveGame();
+                    renderPlay();
+                }));
+                footingCard.appendChild(row);
+            });
+            if (gameState.military.mercenaries.length) {
+                footingCard.appendChild(el("p", "muted small", "Mercenary companies are hired for exactly this war, and count toward it in full regardless."));
+            }
+            view.appendChild(footingCard);
+        }
+
         // The King does not own the army — the vassals do. A vassal who
         // resents you doesn't just contribute a smaller number quietly;
         // this names exactly who is refusing or shorting the muster, and
@@ -1199,6 +1223,61 @@ function renderPlayView() {
             ].filter(Boolean).join(" ") || "Nothing immediately threatens the crown — for now."}</p>
         `);
         view.appendChild(balanceCard);
+
+        // The Great Houses — whichever vassals share a surname, grouped as
+        // one family's real standing (opinion) and real strength (levies),
+        // instead of a flat list of individuals with no sense of who
+        // actually matters as a bloc.
+        const houses = listHouses(gameState);
+        if (houses.length) {
+            const housesCard = makeCard("The Great Houses", "");
+            houses.forEach(h => {
+                housesCard.appendChild(el("div", null, `
+                    <div class="stat"><span><strong>House ${h.house}</strong> ${h.members.length > 1 ? `(${h.members.length} lords)` : ""}</span><span class="muted">${h.totalLevies.toLocaleString()} levies</span></div>
+                    ${rulerMeterBar("Opinion", h.avgOpinion)}
+                `));
+            });
+            view.appendChild(housesCard);
+        }
+
+        // Your Council — officers appointed from the realm's own real
+        // vassals, the "appoint your staff" lever World Leader's Cabinet
+        // is built on. Appointing from a Great House pleases it; leaving
+        // every great house off the council resents it, every year.
+        setupCouncil(gameState);
+        const councilCard = makeCard("Your Council", "");
+        COUNCIL_OFFICES.forEach(office => {
+            const holder = councilHolder(gameState, office.key);
+            const row = el("div", null, "");
+            row.appendChild(el("div", "stat", `
+                <span>${office.icon} <strong>${office.name}</strong><br><span class="muted small">${office.effect}</span></span>
+                <span>${holder ? `${holder.name} <span class="muted">(House ${vassalHouse(holder)})</span>` : '<span class="muted">Vacant</span>'}</span>
+            `));
+            if (!gameState.gameOver) {
+                if (holder) {
+                    row.appendChild(makeChoiceButton(`Dismiss ${holder.name}`, () => {
+                        dismissFromCouncil(gameState, office.key);
+                        saveGame();
+                        renderPlay();
+                    }));
+                } else {
+                    const candidates = councilCandidates(gameState, office.key);
+                    if (!candidates.length) {
+                        row.appendChild(el("p", "muted small", "No vassal available to appoint."));
+                    } else {
+                        candidates.forEach(c => {
+                            row.appendChild(makeChoiceButton(`Appoint ${c.name} (House ${vassalHouse(c)}, competence ${vassalCompetence(c)})`, () => {
+                                appointToCouncil(gameState, office.key, c.id);
+                                saveGame();
+                                renderPlay();
+                            }));
+                        });
+                    }
+                }
+            }
+            councilCard.appendChild(row);
+        });
+        view.appendChild(councilCard);
 
         // Not the sovereign yourself? There's a real choice every year:
         // stay home and run your own lands, or go to the realm's actual

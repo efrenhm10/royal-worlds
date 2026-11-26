@@ -116,7 +116,8 @@ function counterScheme(gameState) {
 function tickIntrigue(gameState) {
     setupIntrigue(gameState);
     setupHostileScheme(gameState);
-    const defense = 5 + (gameState.player.skills.intrigue || 0) * 0.3;
+    const defense = 5 + (gameState.player.skills.intrigue || 0) * 0.3
+        + (typeof councilOfficeFilled === "function" && councilOfficeFilled(gameState, "spymaster") ? 4 : 0);
 
     if (!gameState.hostileScheme) {
         const risk = Math.max(0.01, 0.07 - defense * 0.002);
